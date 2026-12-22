@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#23283b">
+<title>Card Clash</title>
+<meta name="description" content="Photograph two trading cards and watch them battle.">
+<link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage" data-mode="setup">
+  <section class="half" id="h0" aria-label="First card"></section>
+  <section class="half" id="h1" aria-label="Second card"></section>
+  <div id="seam">
+    <p id="call" role="status" aria-live="polite"></p>
+    <div id="menu"><button id="go" hidden>Battle!</button>
+      <div id="modes" role="group" aria-label="Kind of battle"><button data-m="duel" aria-pressed="true">One on one</button><button data-m="team" aria-pressed="false">Teams</button></div></div>
+  </div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <section id="result" hidden aria-live="polite"></section>
+  <button id="sound" aria-label="Sound" aria-pressed="true"></button>
+  <div id="tools" hidden><button id="logBtn"><svg viewBox="0 0 24 24"><path d="M4 6h4M4 12h4M4 18h4M11 6h9M11 12h9M11 18h9"/></svg>Log</button><button id="skip"><svg viewBox="0 0 24 24"><path d="M5 5l8 7-8 7zM18 5v14"/></svg>Skip</button></div>
+</main>
+<dialog id="log" aria-labelledby="logTitle">
+  <form method="dialog"><h2 id="logTitle">Battle log</h2><button class="x" aria-label="Close">✕</button></form>
+  <ol id="lines"></ol>
+</dialog>
+<dialog id="cam" aria-label="Camera">
+  <video playsinline muted autoplay></video>
+  <div id="frame" aria-hidden="true"><i></i></div>
+  <p id="hint" role="status" aria-live="polite">Put the card in the frame</p>
+  <div id="bar"><button id="camClose">Cancel</button><button id="snap" aria-label="Take the photo"></button><span></span></div>
+</dialog>
+<dialog id="pick" aria-labelledby="pickTitle">
+  <form method="dialog"><h2 id="pickTitle">Which card is it?</h2><button class="x" aria-label="Close">✕</button></form>
+  <input id="find" type="search" placeholder="Type the name on the card" autocomplete="off" aria-label="Card name">
+  <button id="drop" hidden>Take this card off the team</button>
+  <ul id="list"></ul>
+</dialog>
+<script type="module" src="main.js"></script>
+</body>
+</html>
