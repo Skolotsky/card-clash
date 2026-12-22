@@ -77,5 +77,6 @@ const CAST = [[500, 1400, 1], [900, 2600, 2], [300, 900, .7], [600, 1800, 3], [2
 export const sfx = {
   cast: t => { noise(CAST[t][0], CAST[t][1], .55, .4, CAST[t][2]); if (t === 4) tone('sawtooth', 1800, 90, .35, .1, .15); if (t === 5 || t === 9) tone('sine', 400, 1300, .5, .1); },
   hit: p => { noise(900, 90, .3, .5 + p * .2, .6); tone('sine', 170, 40, .3, .35); }, energy: () => tone('triangle', 420, 840, .16, .12), coin: () => { tone('square', 1200, 1250, .06, .05); tone('square', 1700, 1750, .15, .05, .07); },
+  shutter: () => { noise(2500, 5000, .05, .25, 2); tone('square', 900, 500, .04, .05); },
   miss: () => tone('triangle', 500, 180, .3, .12), out: () => tone('sawtooth', 380, 50, .8, .13), found: () => { tone('triangle', 520, 530, .12, .15); tone('triangle', 780, 790, .22, .15, .11); }, win: () => [392, 494, 587, 784].forEach((f, i) => tone('triangle', f, f, i === 3 ? .7 : .16, .18, i * .14)),
 };

@@ -91,6 +91,12 @@ function nearest(e, n) {
   return Array.from(s.keys()).sort((a, b) => s[b] - s[a]).slice(0, n).map(i => ({ i, score: s[i] }));
 }
 
+/** a quick look at a square camera picture: is there a card, how tall is it (0..1), does it stick out */
+export async function locate(src) {
+  const s = src.width, r = await corners(src, 0, 0, s), X = r.q.map(p => p[0] / s), Y = r.q.map(p => p[1] / s), y0 = Math.min(...Y), y1 = Math.max(...Y);
+  return { sure: r.sure, size: y1 - y0, out: y0 < .02 || y1 > .98 || Math.min(...X) < .02 || Math.max(...X) > .98 };
+}
+
 /** photo canvas -> { found, picture, matches:[{i,score}] } */
 export async function recognise(src, once = false) {
   const s = Math.max(src.width, src.height), full = [(src.width - s) / 2, (src.height - s) / 2, s];
@@ -104,7 +110,7 @@ export async function recognise(src, once = false) {
     }
     const pic = straighten(src, r.q), t = await reader.run({ x: tensor([small(pic), small(turned(pic))], RW, RH) });
     const a = nearest(t.e.data.subarray(0, 128), 24), b = nearest(t.e.data.subarray(128, 256), 24), flip = b[0].score > a[0].score, m = flip ? b : a;
-    const res = { sure: r.sure, quad: flip ? [2, 3, 0, 1].map(k => r.q[k]) : r.q, src, picture: flip ? turned(pic) : pic, matches: m, score: m[0].score }; tried.push(res);
+    const res = { sure: r.sure, quad: flip ? [2, 3, 0, 1].map(k => r.q[k]) : r.q, src, picture: flip ? turned(pic) : pic, matches: m, score: r.sure < .5 ? 0 : m[0].score }; tried.push(res); // no card there: even a bare table resembles some card a little
     if (!best || res.score > best.score) best = res;
   };
   await attempt(...full);

@@ -1,13 +1,14 @@
 import { fight, forecast, typical, reasons, teamReasons, unpack } from './battle.js';
 import * as fx from './effects.js';
 import { pip, LOOK, sfx } from './effects.js';
+import { burst } from './burst.js';
 import { SIGN, MARK, coin, printed, facts, sum, logHTML } from './show.js';
 
 const $ = s => document.querySelector(s), stage = $('#stage'), halves = [$('#h0'), $('#h1')], call = $('#call'), go = $('#go');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const slots = [{}, {}]; let db = null, vision = null, fc = null, session = 0, quick = false, last = null;
 const MAX = 6; let mode = 'duel', teams = [[], []], army = [[], []];
-const SURE = .7, MAYBE = .45, AUTO = .74;
+const SURE = .7, MAYBE = .45;
 fx.attach($('#fx'));
 
 /* ---------- loading ---------- */
@@ -41,8 +42,13 @@ function render(i) {
   h.querySelectorAll('input[type=file]').forEach(f => f.onchange = () => f.files[0] && photo(i, f.files[0]));
   h.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => openCamera(i));
   h.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => openPick(i));
-  const both = slots[0].card && slots[1].card && !slots[0].busy && !slots[1].busy; go.hidden = !both || stage.dataset.mode !== 'setup'; if (both) say('');
+  const both = slots[0].card && slots[1].card && !slots[0].busy && !slots[1].busy; go.hidden = !both || stage.dataset.mode !== 'setup'; if (both) say(''); overButton(); fitName(h);
 }
+function fitName(h) { // a long name gets smaller letters instead of breaking in the middle of a word
+  const n = h.querySelector('h2.name'); if (!n) return; n.style.fontSize = n.style.overflowWrap = ''; const q = document.createRange(); q.selectNodeContents(n);
+  const cs = getComputedStyle(n), room = n.clientWidth - parseFloat(cs.paddingRight) - parseFloat(cs.paddingLeft); n.style.overflowWrap = 'normal'; let px = parseFloat(cs.fontSize); while (px > 12 && q.getBoundingClientRect().width > room + .5) n.style.fontSize = --px + 'px';
+}
+addEventListener('resize', () => halves.forEach(fitName)); document.fonts?.ready.then(() => halves.forEach(fitName));
 const emblem = t => `<svg class="emblem" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${LOOK[t][2]}"/></svg>`;
 const turnOf = i => halves.forEach((h, k) => h.classList.toggle('turn', k === i));
 const thumb = m => m.thumb ||= m.sprite?.src || (() => { const k = document.createElement('canvas'); k.width = 150; k.height = 210; k.getContext('2d').drawImage(m.picture, 0, 0, 150, 210); return k.toDataURL('image/jpeg', .85); })();
@@ -54,8 +60,18 @@ function renderTeam(i) {
     ${full || s.busy ? '' : shootButton('Add a card') + `<div class="links">${galleryButton}<button class="btn quiet" data-pick>Find by name</button></div>`}</div></div>`;
   h.querySelectorAll('input[type=file]').forEach(f => f.onchange = () => f.files[0] && photo(i, f.files[0]));
   h.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => openCamera(i)); h.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => openPick(i)); h.querySelectorAll('[data-k]').forEach(b => b.onclick = () => openPick(i, false, +b.dataset.k));
-  go.hidden = stage.dataset.mode !== 'setup' || !teams[0].length || !teams[1].length || slots.some(s => s.busy);
+  go.hidden = stage.dataset.mode !== 'setup' || !teams[0].length || !teams[1].length || slots.some(s => s.busy); overButton();
 }
+/* start over: one press empties both sides, a second press brings the cards back */
+let undo = null; const chosen = () => slots.some(s => s.card || s.busy || s.note) || teams.some(t => t.length);
+function overButton() {
+  const b = $('#over'); if (chosen()) undo = null; b.hidden = !chosen() && !undo;
+  b.innerHTML = undo ? '<svg viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg>Bring back' : '<svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3v5h-5"/></svg>Start over';
+}
+$('#over').onclick = () => {
+  if (undo) { const u = undo; undo = null; if (u.mode !== mode) setMode(u.mode); teams = u.teams; u.slots.forEach((s, i) => slots[i] = s); return renderBoth(); }
+  const old = { mode, teams, slots: slots.map(s => s.card && !s.busy ? s : {}) }; reset(); if (old.slots.some(s => s.card) || old.teams.some(t => t.length)) undo = old; renderBoth();
+};
 function setMode(m) {
   if (m === mode) return;
   if (m === 'team') teams = slots.map(s => s.card ? [s] : []); mode = m; slots.forEach((s, i) => { slots[i] = m === 'duel' && teams[i][0] ? teams[i][0] : {}; });
@@ -90,32 +106,47 @@ function accept(i, r) {
 }
 
 /* ---------- live camera with a card frame ---------- */
-const cam = $('#cam'), video = cam.querySelector('video'), hint = $('#hint'); let stream = null, camRun = 0;
+const cam = $('#cam'), video = cam.querySelector('video'), hint = $('#hint'); let stream = null, camRun = 0, frames = null;
 async function openCamera(i) {
-  fx.wake(); const run = ++camRun; hint.textContent = 'Put the card in the frame'; cam.classList.remove('good'); cam.showModal();
+  fx.wake(); const run = ++camRun; hint.textContent = 'Put the card in the frame'; cam.classList.remove('good', 'shot'); cam.showModal();
   try {
     const got = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
     if (run !== camRun) return got.getTracks().forEach(t => t.stop()); stream = got; video.srcObject = got; await video.play();
   } catch (e) { // no permission or no camera: use the phone's own camera app
     console.warn(e); if (run !== camRun) return; closeCamera(); noCamera = true; slots[i] = { title: 'No camera here', note: 'The camera is blocked. The button below opens it another way.' }; return renderBoth();
   }
-  const done = async r => { hint.textContent = 'Got it!'; await stick(r); if (run !== camRun) return; closeCamera(); slots[i] = {}; accept(i, r); renderBoth(); };
-  let snap = false, prev = -1, weak = 0; $('#snap').onclick = () => { snap = true; hint.textContent = 'Looking…'; };
-  if (!db) { hint.textContent = 'Getting the card book ready…'; try { await ready; } catch { return closeCamera(); } if (run !== camRun) return; hint.textContent = 'Put the card in the frame'; }
-  while (run === camRun) {
-    const forced = snap; snap = false; let r = null;
-    try { r = await vision.recognise(grab(), !forced); } catch (e) { console.error(e); }
-    if (run !== camRun) return;
-    if (r) { const top = r.matches[0].i; if (forced || r.score >= AUTO && top === prev) return done(r); // the same card twice in a row
-      prev = r.score >= AUTO ? top : -1; cam.classList.toggle('good', prev >= 0); weak = r.score < MAYBE ? 0 : weak + 1; if (!snap) hint.textContent = prev >= 0 ? 'Hold still…' : weak > 3 ? 'Come closer and avoid shiny light' : 'Put the card in the frame'; }
-    await new Promise(q => setTimeout(q, 120));
+  frames = burst(video, grab); stream.getVideoTracks()[0]?.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+  let busy = false, note = 0; const tell = (text, ms = 0) => { hint.textContent = text; note = performance.now() + ms; };
+  const shoot = async when => { // only the button takes the photo: the sharpest moment just before the press
+    if (busy || run !== camRun) return; busy = true; frames.hold(); video.pause(); cam.classList.add('shot'); sfx.shutter(); tell(db ? 'Looking…' : 'Getting the card book ready…');
+    const back = text => { if (run !== camRun) return; busy = false; cam.classList.remove('shot', 'good'); frames.resume(); video.play().catch(() => {}); tell(text, 2600); };
+    try {
+      await ready; await new Promise(q => setTimeout(q, 30)); if (run !== camRun) return;
+      let shots = frames.before(when).slice(0, 3).map(s => s.c); if (!shots.length) { const c = document.createElement('canvas'); grab(c); shots = [c]; }
+      let r = null; for (const c of shots) { const q = await vision.recognise(c); if (run !== camRun) return; if (!r || q.score > r.score) r = q; if (r.score >= SURE) break; }
+      if (r.score < MAYBE) return back("I can't see a card. Try again");
+      hint.textContent = 'Got it!'; await stick(r); if (run !== camRun) return; closeCamera(); slots[i] = {}; accept(i, r); renderBoth();
+    } catch (e) { console.error(e); back('That did not work. Try again'); }
+  };
+  let pressed = false; const snap = $('#snap');
+  snap.onpointerdown = e => { if (e.button) return; pressed = true; shoot(Math.min(e.timeStamp || 1e15, performance.now())); };
+  snap.onclick = () => { if (!pressed) shoot(performance.now()); pressed = false; }; // keyboard and screen readers
+  if (!db) { tell('Getting the card book ready…'); try { await ready; } catch { return closeCamera(); } if (run !== camRun) return; if (!busy) tell('Put the card in the frame'); }
+  while (run === camRun) { // only guides the child, never takes the photo
+    const t0 = performance.now();
+    if (!busy) try {
+      const c = document.createElement('canvas'); grab(c, 512); const f = await vision.locate(c); if (run !== camRun) return;
+      const fit = f.sure < .6 ? 0 : f.out ? 1 : f.size < .5 ? 2 : 3; // nothing, too close, too far, just right
+      if (!busy) { cam.classList.toggle('good', fit === 3); if (performance.now() > note) hint.textContent = ['Put the card in the frame', 'Move back a little', 'Come closer', 'Press the button!'][fit]; }
+    } catch (e) { console.error(e); }
+    await new Promise(q => setTimeout(q, Math.max(200, (performance.now() - t0) * 2))); // leave a slow phone time to keep the frames coming
   }
 }
-function closeCamera() { camRun++; stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; if (cam.open) cam.close(); }
-function grab() { // the square around the frame, in real camera pixels
+function closeCamera() { camRun++; frames?.stop(); frames = null; stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; if (cam.open) cam.close(); }
+function grab(c, max = 1600) { // the square around the frame, in real camera pixels
   const f = $('#frame').getBoundingClientRect(), v = video.getBoundingClientRect(), k = Math.max(v.width / video.videoWidth, v.height / video.videoHeight), z = f.height * 1.3 / k;
   const x = (f.x + f.width / 2 - v.x - v.width / 2) / k + video.videoWidth / 2, y = (f.y + f.height / 2 - v.y - v.height / 2) / k + video.videoHeight / 2;
-  const c = document.createElement('canvas'); c.width = c.height = Math.min(1600, Math.round(z)); const g = c.getContext('2d', { willReadFrequently: true }), m = c.width / z; g.fillRect(0, 0, c.width, c.width); g.setTransform(m, 0, 0, m, (z / 2 - x) * m, (z / 2 - y) * m); g.drawImage(video, 0, 0); return c;
+  c.width = c.height = Math.min(max, Math.round(z)); const g = c.getContext('2d'), m = c.width / z; g.fillRect(0, 0, c.width, c.width); g.setTransform(m, 0, 0, m, (z / 2 - x) * m, (z / 2 - y) * m); g.drawImage(video, 0, 0); return c;
 }
 $('#camClose').onclick = closeCamera; cam.addEventListener('close', () => stream && closeCamera());
 document.addEventListener('visibilitychange', () => document.hidden && stream && closeCamera());

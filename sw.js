@@ -1,5 +1,5 @@
 // Keeps the app and its card book on the phone, so it opens fast and works offline.
-const NAME = 'card-clash-2';
+const NAME = 'card-clash-3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== NAME).map(n => caches.delete(n)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {
