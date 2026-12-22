@@ -1,7 +1,12 @@
 @font-face { font-family: Bowlby; src: url(fonts/bowlby-one-latin-400-normal.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: Figtree; src: url(fonts/figtree-latin-wght-normal.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
 
+@font-face { font-family: Figtree; src: url(fonts/figtree-latin-ext-wght-normal.woff2) format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+0100-024F; }
+@font-face { font-family: Titan; src: url(fonts/titan-one-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Titan; src: url(fonts/titan-one-latin-ext-400-normal.woff2) format('woff2'); font-display: swap; unicode-range: U+0100-024F; }
+
 :root { --ink: #171a26; --paper: #f3efe4; --slant: 7vh; --loud: Bowlby, Impact, sans-serif; }
+:root:lang(cs) { --loud: Titan, Impact, sans-serif; } /* Bowlby has no ě š č ř ž */
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; overflow: hidden; background: #23283b; }
@@ -85,9 +90,10 @@ button, .btn { font: inherit; color: inherit; border: 0; cursor: pointer; touch-
 #go:active { translate: 0 5px; box-shadow: 0 1px 0 var(--ink); }
 
 #menu { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-#modes { pointer-events: auto; display: flex; background: var(--ink); border-radius: 12px; padding: 4px; }
-#modes button { min-height: 44px; padding: 8px 14px; border-radius: 9px; background: none; color: #fff; font-weight: 800; font-size: 15px; }
-#modes [aria-pressed=true] { background: #fff; color: var(--ink); }
+#setup { flex-wrap: wrap; max-width: 100vw; }
+#modes, #lang { pointer-events: auto; display: flex; background: var(--ink); border-radius: 12px; padding: 4px; }
+#modes button, #lang button { min-height: 44px; padding: 8px 14px; border-radius: 9px; background: none; color: #fff; font-weight: 800; font-size: 15px; }
+#modes [aria-pressed=true], #lang [aria-pressed=true] { background: #fff; color: var(--ink); }
 #setup { display: flex; align-items: center; justify-content: center; gap: 8px; }
 #over { white-space: nowrap; pointer-events: auto; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 14px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 800; font-size: 15px; } #over[hidden] { display: none; }
 #over svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }

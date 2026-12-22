@@ -12,33 +12,34 @@
 </head>
 <body>
 <main id="stage" data-mode="setup">
-  <section class="half" id="h0" aria-label="First card"></section>
-  <section class="half" id="h1" aria-label="Second card"></section>
+  <section class="half" id="h0" data-a="card.0"></section>
+  <section class="half" id="h1" data-a="card.1"></section>
   <div id="seam">
     <p id="call" role="status" aria-live="polite"></p>
-    <div id="menu"><button id="go" hidden>Battle!</button>
-      <div id="setup"><div id="modes" role="group" aria-label="Kind of battle"><button data-m="duel" aria-pressed="true">One on one</button><button data-m="team" aria-pressed="false">Teams</button></div>
-      <button id="over" hidden></button></div></div>
+    <div id="menu"><button id="go" data-t="battle" hidden></button>
+      <div id="setup"><div id="modes" role="group" data-a="kind"><button data-m="duel" aria-pressed="true" data-t="duel"></button><button data-m="team" aria-pressed="false" data-t="teams"></button></div>
+      <button id="over" hidden></button>
+      <div id="lang" role="group" aria-label="Language / Jazyk"><button data-l="en" lang="en" aria-label="English">EN</button><button data-l="cs" lang="cs" aria-label="Čeština">CZ</button></div></div></div>
   </div>
   <canvas id="fx" aria-hidden="true"></canvas>
   <section id="result" hidden aria-live="polite"></section>
-  <button id="sound" aria-label="Sound" aria-pressed="true"></button>
-  <div id="tools" hidden><button id="logBtn"><svg viewBox="0 0 24 24"><path d="M4 6h4M4 12h4M4 18h4M11 6h9M11 12h9M11 18h9"/></svg>Log</button><button id="skip"><svg viewBox="0 0 24 24"><path d="M5 5l8 7-8 7zM18 5v14"/></svg>Skip</button></div>
+  <button id="sound" data-a="sound" aria-pressed="true"></button>
+  <div id="tools" hidden><button id="logBtn"><svg viewBox="0 0 24 24"><path d="M4 6h4M4 12h4M4 18h4M11 6h9M11 12h9M11 18h9"/></svg><span data-t="logShort"></span></button><button id="skip"><svg viewBox="0 0 24 24"><path d="M5 5l8 7-8 7zM18 5v14"/></svg><span data-t="skip"></span></button></div>
 </main>
 <dialog id="log" aria-labelledby="logTitle">
-  <form method="dialog"><h2 id="logTitle">Battle log</h2><button class="x" aria-label="Close">✕</button></form>
+  <form method="dialog"><h2 id="logTitle" data-t="log"></h2><button class="x" data-a="shut">✕</button></form>
   <ol id="lines"></ol>
 </dialog>
-<dialog id="cam" aria-label="Camera">
+<dialog id="cam" data-a="camera">
   <video playsinline muted autoplay></video>
   <div id="frame" aria-hidden="true"><i></i></div>
-  <p id="hint" role="status" aria-live="polite">Put the card in the frame</p>
-  <div id="bar"><button id="camClose">Cancel</button><button id="snap" aria-label="Take the photo"></button><span></span></div>
+  <p id="hint" role="status" aria-live="polite"></p>
+  <div id="bar"><button id="camClose" data-t="cancel"></button><button id="snap" data-a="shoot"></button><span></span></div>
 </dialog>
 <dialog id="pick" aria-labelledby="pickTitle">
-  <form method="dialog"><h2 id="pickTitle">Which card is it?</h2><button class="x" aria-label="Close">✕</button></form>
-  <input id="find" type="search" placeholder="Type the name on the card" autocomplete="off" aria-label="Card name">
-  <button id="drop" hidden>Take this card off the team</button>
+  <form method="dialog"><h2 id="pickTitle"></h2><button class="x" data-a="shut">✕</button></form>
+  <input id="find" type="search" data-p="typeName" autocomplete="off" data-a="cardName">
+  <button id="drop" data-t="drop" hidden></button>
   <ul id="list"></ul>
 </dialog>
 <script type="module" src="main.js"></script>

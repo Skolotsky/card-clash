@@ -4,4 +4,4 @@ Photograph two trading cards and watch them battle. Runs entirely in the browser
 
 Unofficial fan project, not affiliated with or endorsed by any card maker. Contains no card scans.
 
-Uses ONNX Runtime Web (MIT) and the fonts Bowlby One and Figtree (SIL Open Font License 1.1).
+Uses ONNX Runtime Web (MIT) and the fonts Bowlby One, Titan One and Figtree (SIL Open Font License 1.1).

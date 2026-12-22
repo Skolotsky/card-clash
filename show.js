@@ -1,5 +1,6 @@
 // Everything a card's numbers look like: little signs, damage sums and the picture log. Few words on purpose.
 import { pip } from './effects.js';
+import { t as T } from './text.js';
 const svg = (d, c = '') => `<svg class="sign ${c}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${d}"/></svg>`;
 export const SIGN = {
   hp: svg('M12 21C5 16 2 12 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 4-3 8-10 13z'),
@@ -9,7 +10,7 @@ export const SIGN = {
   hit: svg('M20 2l2 2-10 11 2 2-2 2-3-3-4 5-3-3 5-4-3-3 2-2 2 2z'),
 };
 export const MARK = { par: '⚡', slp: '💤', cnf: '💫', psn: '☠️', brn: '🔥', stun: '✋', rest: '😮‍💨', charge: '⏳', first: '🚫', none: '🤷', smoke: '💨', guard: '🛡️', heal: '💚', drain: '🔋', thorns: '🌵' };
-export const coin = h => `<i class="coin ${h ? '' : 't'}" title="${h ? 'Heads' : 'Tails'}">${h ? '★' : '✕'}</i>`;
+export const coin = h => `<i class="coin ${h ? '' : 't'}" title="${h ? T.heads : T.tails}">${h ? '★' : '✕'}</i>`;
 
 /** damage exactly as printed: 30, 30+ or 20× */
 export function printed(a) {
@@ -17,7 +18,7 @@ export function printed(a) {
   if (f.perHead) return f.perHead + '×'; if (!a.dmg && f.perHurt) return Math.abs(f.perHurt[0]) + '×'; if (!a.dmg && f.perEnergy) return f.perEnergy[0] + '×';
   const n = a.dmg || f.snipe; return n ? n + (more ? '+' : f.perHurt ? '−' : '') : '';
 }
-export const facts = (c, foe) => `<div class="facts">${c.weak.map(([t, op, n]) => `<span class="fact ${foe?.types.includes(t) ? 'lit' : ''}" data-f="weak" title="Weakness">${SIGN.weak}${pip(t)}<b>${op}${n}</b></span>`).join('')}${c.res.map(([t, , n]) => `<span class="fact ${foe?.types.includes(t) ? 'lit' : ''}" data-f="resist" title="Resistance">${SIGN.res}${pip(t)}<b>−${n}</b></span>`).join('')}<span class="fact" data-f="back" title="Retreat cost">${SIGN.back}<b>${c.retreat}</b></span></div>`;
+export const facts = (c, foe) => `<div class="facts">${c.weak.map(([t, op, n]) => `<span class="fact ${foe?.types.includes(t) ? 'lit' : ''}" data-f="weak" title="${T.weakness}">${SIGN.weak}${pip(t)}<b>${op}${n}</b></span>`).join('')}${c.res.map(([t, , n]) => `<span class="fact ${foe?.types.includes(t) ? 'lit' : ''}" data-f="resist" title="${T.resistance}">${SIGN.res}${pip(t)}<b>−${n}</b></span>`).join('')}<span class="fact" data-f="back" title="${T.retreat}">${SIGN.back}<b>${c.retreat}</b></span></div>`;
 
 /** the damage as a sum: 30 ×2 −20 = 40 */
 export function sum(e, foeTypes) {

@@ -1,5 +1,5 @@
 // Card battles by the main trading-card rules: one on one, or teams with a bench. Pure logic, runs in the browser and in node.
-export const TYPES = ['Colorless', 'Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Fairy', 'Dragon'];
+import { t as T } from './text.js';
 const MAX_TURNS = 60;
 
 export function unpack(row, sets) {
@@ -157,30 +157,30 @@ export function typical(cards, fc) {
   rs.sort((a, b) => a.events.length - b.events.length); return rs[rs.length >> 1];
 }
 
-/** Reasons in plain kid English, strongest first. w = index of the winner being explained. */
+/** Reasons in plain words for kids, strongest first. w = index of the winner being explained. */
 export function reasons(cards, fc, w) {
   const l = 1 - w, W = cards[w], L = cards[l], out = [];
   const has = (a, list) => list.find(([t]) => a.types.includes(t));
   const best = c => c.attacks.reduce((m, a) => Math.max(m, a.dmg || a.fx.snipe || a.fx.perHead || 0), 0);
   const cheap = c => Math.min(9, ...c.attacks.filter(a => a.dmg || a.fx.perHead || a.fx.snipe || a.fx.perEnergy || a.fx.perHurt).map(a => a.cost.length));
   let x;
-  if ((x = has(W, L.weak)) && fc.avg[w] > 0) out.push({ icon: 'weak', type: x[0], text: `${L.name} is weak to ${TYPES[x[0]]}, so ${W.name} hits ${x[1] === '×' ? 'twice as hard' : x[2] + ' harder'}.` });
-  if ((x = has(L, W.res)) && fc.avg[l] > 0) out.push({ icon: 'resist', type: x[0], text: `${W.name} resists ${TYPES[x[0]]}, so every hit on it loses ${x[2]} damage.` });
-  if (!fc.avg[l] && fc.avg[w]) out.push({ icon: 'none', text: `${L.name} has no attack that can hurt ${W.name} here.` });
-  if (W.hp >= L.hp * 1.2) out.push({ icon: 'hp', text: `${W.name} can take more hits: ${W.hp} HP against ${L.hp} HP.` });
-  if (best(W) >= best(L) * 1.2 && best(W)) out.push({ icon: 'power', text: `${W.name} has the bigger attack: ${best(W)} damage against ${best(L)}.` });
-  if (cheap(W) < cheap(L) && cheap(L) < 9) out.push({ icon: 'fast', text: `${W.name} is quicker: it can hit with ${cheap(W)} energy, ${L.name} needs ${cheap(L)}.` });
-  if (!out.length) out.push({ icon: 'close', text: `The cards are very close. Going first and lucky coins decide it.` });
+  if ((x = has(W, L.weak)) && fc.avg[w] > 0) out.push({ icon: 'weak', type: x[0], text: T.weak(L.name, W.name, x[0], x[1] === '×' ? 0 : x[2]) });
+  if ((x = has(L, W.res)) && fc.avg[l] > 0) out.push({ icon: 'resist', type: x[0], text: T.resist(W.name, L.name, x[0], x[2]) });
+  if (!fc.avg[l] && fc.avg[w]) out.push({ icon: 'none', text: T.harmless(L.name, W.name) });
+  if (W.hp >= L.hp * 1.2) out.push({ icon: 'hp', text: T.tougher(W.name, W.hp, L.hp) });
+  if (best(W) >= best(L) * 1.2 && best(W)) out.push({ icon: 'power', text: T.stronger(W.name, best(W), best(L)) });
+  if (cheap(W) < cheap(L) && cheap(L) < 9) out.push({ icon: 'fast', text: T.faster(W.name, L.name, cheap(W), cheap(L)) });
+  if (!out.length) out.push({ icon: 'close', text: T.close });
   return out.slice(0, 3);
 }
 
 /** Reasons for a team battle. */
 export function teamReasons(teams, fc, w, label) {
   const l = 1 - w, out = [], sum = t => t.reduce((a, c) => a + c.hp, 0), key = Object.entries(fc.by[w]).sort((a, b) => b[1] - a[1])[0];
-  if (key) { const c = teams[w][key[0]]; out.push({ type: c.types[0], text: `${c.name} is the star: it deals about ${Math.round(key[1] / fc.n / 10) * 10} damage in every battle.` }); }
+  if (key) { const c = teams[w][key[0]]; out.push({ type: c.types[0], text: T.star(c.name, Math.round(key[1] / fc.n / 10) * 10) }); }
   const edge = i => teams[i].filter(c => teams[1 - i].some(f => f.weak.some(([t]) => c.types.includes(t)))).length;
-  if (edge(w) > edge(l)) { const c = teams[w].find(c => teams[l].some(f => f.weak.some(([t]) => c.types.includes(t)))); out.push({ type: c.types[0], text: `${label[w]} hits more weak spots, for example with ${c.name}.` }); }
-  if (sum(teams[w]) > sum(teams[l]) * 1.1) out.push({ text: `${label[w]} can take more hits: ${sum(teams[w])} HP in total against ${sum(teams[l])} HP.` });
-  if (teams[w].length > teams[l].length) out.push({ text: `${label[w]} has more cards.` });
+  if (edge(w) > edge(l)) { const c = teams[w].find(c => teams[l].some(f => f.weak.some(([t]) => c.types.includes(t)))); out.push({ type: c.types[0], text: T.edge(label[w], c.name) }); }
+  if (sum(teams[w]) > sum(teams[l]) * 1.1) out.push({ text: T.teamTougher(label[w], sum(teams[w]), sum(teams[l])) });
+  if (teams[w].length > teams[l].length) out.push({ text: T.moreCards(label[w]) });
   return out.slice(0, 3);
 }
